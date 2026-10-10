@@ -11,7 +11,11 @@ export function createServer(
   basicUpdateInterval: number,
   detailedUpdateInterval: number
 ): WebSocketServer {
-  const wss = new WebSocketServer({ port });
+  const wss = new WebSocketServer({
+    port,
+    host: "127.0.0.1",
+    maxPayload: 16 * 1024,
+  });
 
   // Update simulation on regular interval
   const simulationInterval = setInterval(() => {

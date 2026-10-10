@@ -1,0 +1,121 @@
+.aircraft-marker:focus-visible {
+  outline: 3px solid #367acc;
+  outline-offset: 3px;
+}
+.map-shell {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+.map {
+  height: 100%;
+  width: 100%;
+  background: #e6eeed;
+}
+.fit-button {
+  position: absolute;
+  z-index: 450;
+  top: 16px;
+  right: 16px;
+  background: var(--surface);
+  box-shadow: 0 2px 8px #233a4726;
+}
+.tile-warning {
+  position: absolute;
+  z-index: 450;
+  top: 72px;
+  left: 16px;
+  right: 16px;
+  padding: 10px 12px;
+  background: #fff5db;
+  border-radius: var(--control-radius);
+  color: #76561c;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.aircraft-marker {
+  background: none;
+  border: 0;
+}
+.plane-icon {
+  --plane-color: #4ecdc4;
+  --plane-lightness: 0.7;
+  --plane-accent: oklch(
+    from var(--plane-color) var(--plane-lightness) calc(c * 1.3) h
+  );
+  --plane-bearing: 0deg;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+}
+.plane-icon svg {
+  display: block;
+  width: 30px;
+  height: 30px;
+  fill: var(--plane-accent);
+  stroke: var(--surface);
+  stroke-width: 1.6px;
+  paint-order: stroke fill;
+  transform: rotate(var(--plane-bearing));
+  transition: transform 180ms ease-out;
+  transform-origin: center;
+  filter: drop-shadow(0 1px 1px #182d3b33);
+}
+.aircraft-marker:hover .plane-icon:not(.selected) {
+  background: #ffffffd9;
+}
+.plane-icon.selected {
+  --plane-lightness: 0.62;
+  background: var(--plane-accent);
+  border-color: var(--surface);
+  box-shadow: 0 2px 6px #182d3b40;
+}
+.plane-icon.selected svg {
+  fill: var(--surface);
+  stroke: none;
+  filter: none;
+}
+.leaflet-control-zoom {
+  border: 0 !important;
+  border-radius: var(--control-radius) !important;
+  overflow: hidden;
+  box-shadow: 0 2px 8px #233a4726;
+  margin-right: 16px !important;
+  margin-bottom: 28px !important;
+}
+.leaflet-control-zoom a {
+  width: var(--control-size) !important;
+  height: var(--control-size) !important;
+  line-height: var(--control-size) !important;
+  color: var(--text) !important;
+}
+.leaflet-control-zoom a:hover {
+  background: #e4ece7;
+}
+.leaflet-control-zoom a:focus-visible {
+  outline: 3px solid #367acc;
+  outline-offset: -3px;
+}
+.leaflet-control-attribution {
+  font-size: 10px !important;
+}
+@media (max-width: 760px) {
+  .map-shell {
+    order: -1;
+    height: 48dvh;
+    min-height: 310px;
+    flex: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .leaflet-zoom-animated {
+    transition: none !important;
+  }
+  .plane-icon svg {
+    transition: none;
+  }
+}

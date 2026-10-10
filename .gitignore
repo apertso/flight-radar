@@ -4,9 +4,15 @@ be/node_modules/
 
 # Build outputs
 be/dist/
+fe/dist/
+fe/test-results/
+fe/playwright-report/
+.verification/
 
 # Environment variables
 be/.env
+fe/.env
+fe/.env.local
 
 # IDE
 .vscode/

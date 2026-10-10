@@ -1,0 +1,60 @@
+.aircraft-section {
+  padding: 20px 16px;
+}
+.aircraft-section .section-heading {
+  padding: 0 8px;
+}
+.aircraft-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.aircraft-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--control-size);
+  padding: 10px 8px;
+  width: 100%;
+  color: #465c69;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--control-radius);
+  font-size: 13px;
+  text-align: left;
+}
+.aircraft-row:hover {
+  background: #f1f4f3;
+}
+.aircraft-row.active {
+  border-color: #a8c7b5;
+  background: #edf5ef;
+  color: #285f45;
+}
+.aircraft-row > .icon {
+  width: 16px;
+  height: 16px;
+}
+.aircraft-dot {
+  height: 8px;
+  width: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+.list-altitude {
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.list-altitude small {
+  font-size: 11px;
+  color: var(--muted);
+}
+@media (min-width: 540px) and (max-width: 760px) {
+  .aircraft-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 8px;
+  }
+}
