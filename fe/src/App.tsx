@@ -2,52 +2,88 @@ import { useCallback, useEffect, useState } from 'react';
 import { FlightMap } from './FlightMap';
 import { AircraftList } from './AircraftList';
 import { PlaneDetails } from './PlaneDetails';
+import type { PlaneDetailed } from './flight-data';
 import { aircraftLabel, parseBasic, parseDetails } from './flight-data';
 import { useFlightSocket } from './useFlightSocket';
 import { Icon } from './icons';
 import './App.css';
 
 export function App() {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<{
+    requestedId: string | null;
+    selectedId: string | null;
+    plane: PlaneDetailed | null;
+  }>({ requestedId: null, selectedId: null, plane: null });
+  const { requestedId, selectedId, plane: detail } = selection;
   const basic = useFlightSocket('/ws/planes/basic', parseBasic);
-
-  // Reconcile a removed aircraft before committing the selected UI.
-  if (
-    selectedId &&
-    basic.data &&
-    !basic.data.some((plane) => plane.id === selectedId)
-  ) {
-    setSelectedId(null);
-  }
 
   const details = useFlightSocket(
     '/ws/planes/details',
     parseDetails,
-    selectedId
-      ? JSON.stringify({ type: 'subscribe', planeId: selectedId })
+    requestedId
+      ? JSON.stringify({ type: 'subscribe', planeId: requestedId })
       : undefined,
-    selectedId !== null,
+    requestedId !== null,
   );
 
   const planes = basic.data ?? [];
-  const detail = details.data?.id === selectedId ? details.data : null;
+  const incoming = details.data?.id === requestedId ? details.data : null;
+
+  // Commit the marker, list, and details together; fast replies skip placeholders.
+  if (
+    requestedId &&
+    basic.data &&
+    !planes.some((plane) => plane.id === requestedId)
+  ) {
+    setSelection({ requestedId: null, selectedId: null, plane: null });
+  } else if (incoming && incoming !== detail) {
+    setSelection({ ...selection, selectedId: requestedId, plane: incoming });
+  } else if (
+    selectedId &&
+    basic.data &&
+    !planes.some((plane) => plane.id === selectedId)
+  ) {
+    setSelection({ ...selection, selectedId: null, plane: null });
+  }
+
   const select = useCallback(
     (id: string | null) =>
-      setSelectedId((current) => (current === id ? null : id)),
+      setSelection((current) =>
+        id === null || id === current.requestedId || id === current.selectedId
+          ? { requestedId: null, selectedId: null, plane: null }
+          : { ...current, requestedId: id },
+      ),
     [],
   );
 
   useEffect(() => {
+    if (!requestedId || requestedId === selectedId) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setSelection((current) =>
+        current.requestedId === requestedId &&
+        current.selectedId !== requestedId
+          ? { ...current, selectedId: requestedId, plane: null }
+          : current,
+      );
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [requestedId, selectedId]);
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setSelectedId(null);
+        select(null);
       }
     };
 
     window.addEventListener('keydown', onKey);
 
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [select]);
 
   const connectionLabel = {
     connecting: 'Connecting',
@@ -89,7 +125,7 @@ export function App() {
                 <h3>Flight details</h3>
                 <button
                   className="icon-button"
-                  onClick={() => setSelectedId(null)}
+                  onClick={() => select(null)}
                   aria-label="Close flight details"
                   title="Close flight details"
                 >
@@ -99,7 +135,7 @@ export function App() {
             )}
             {selectedId ? (
               <>
-                {details.error && (
+                {requestedId === selectedId && details.error && (
                   <p className="notice" role="alert">
                     {details.error}
                     {detail && ' Showing the last received details.'}

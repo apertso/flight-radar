@@ -515,9 +515,11 @@ test('reduced motion and unavailable browser storage preserve live updates', asy
   expect(errors).toEqual([]);
 });
 
-test('sidebar width and detail layout stay stable while another flight loads', async ({
+test('fast aircraft switches skip placeholders; slow loading keeps the layout stable', async ({
   page,
 }) => {
+  await page.clock.install();
+  await page.clock.pauseAt(new Date());
   let basic: WebSocketRoute | undefined;
   let reply: (() => void) | undefined;
   await page.routeWebSocket('**/ws/planes/basic', (ws) => {
@@ -583,10 +585,37 @@ test('sidebar width and detail layout stay stable while another flight loads', a
       );
     const before = await listTop();
     reply = undefined;
+    const first = page.getByRole('button', {
+      name: 'View Aircraft 1',
+      exact: true,
+    });
+    const second = page.getByRole('button', {
+      name: 'View Aircraft 2',
+      exact: true,
+    });
+    await second.click();
+    await expect.poll(() => Boolean(reply)).toBe(true);
+    await page.clock.runFor(200);
+    await expect(details).toContainText('TA123');
+    await expect(details).toHaveAttribute('aria-busy', 'false');
+    await expect(first).toHaveAttribute('aria-pressed', 'true');
+    await expect(second).toHaveAttribute('aria-pressed', 'false');
+    expect(await listTop()).toBeCloseTo(before, 0);
+    reply!();
+    await expect(details).toContainText('TA456');
+    await expect(second).toHaveAttribute('aria-pressed', 'true');
+    await expect(details).not.toContainText('Loading details');
+    await expect(details).not.toContainText('—');
+    await first.click();
+    await expect(details).toContainText('TA123');
+    reply = undefined;
     await page
       .getByRole('button', { name: 'View Aircraft 2', exact: true })
       .click();
+    await expect.poll(() => Boolean(reply)).toBe(true);
+    await page.clock.runFor(300);
     await expect(details).toHaveAttribute('aria-busy', 'true');
+    await expect(details).toContainText('Loading details for Aircraft 2');
     await expect(details).not.toContainText('TA123');
     expect(await listTop()).toBeCloseTo(before, 0);
     await expect.poll(() => Boolean(reply)).toBe(true);
@@ -594,6 +623,17 @@ test('sidebar width and detail layout stay stable while another flight loads', a
     await expect(details).toContainText('TA456');
     await expect(details).toHaveAttribute('aria-busy', 'false');
     expect(await listTop()).toBeCloseTo(before, 0);
+    await first.click();
+    await expect(details).toContainText('TA123');
+    reply = undefined;
+    await second.click();
+    await expect.poll(() => Boolean(reply)).toBe(true);
+    await page.getByRole('button', { name: 'Close flight details' }).click();
+    await page.clock.runFor(500);
+    await expect(details).toHaveCount(0);
+    await expect(second).toHaveAttribute('aria-pressed', 'false');
+    await first.click();
+    await expect(details).toContainText('TA123');
     const close = page.getByRole('button', { name: 'Close flight details' });
     expect(
       await close.evaluate((element) => element.getBoundingClientRect().width),
