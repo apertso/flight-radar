@@ -39,6 +39,18 @@ npm run dev
 
 Open http://127.0.0.1:5173. Vite proxies `/ws` to the local backend on port 4000. No `.env` file is needed. The supplied backend reads shell environment variables and does not automatically load `.env`. Map tiles need internet access; aircraft updates remain available when tiles fail.
 
+## VPS deployment
+
+The `flight-radar-web` container serves the UI continuously and joins the existing `proxy-net` network as `flight-radar`. The separate Sablier Compose project in `/root/projects/sablier` provides the internal `sablier-wake` network. Sablier starts `flight-radar-api` on the first WebSocket upgrade request. Node renews the two-minute session every 20 seconds while a WebSocket is open.
+
+```sh
+docker compose build
+docker compose create backend
+docker compose up -d frontend
+```
+
+Start the Sablier project before deploying the app. Create the backend without starting it so Sablier controls its lifecycle. The Docker API proxy permits lifecycle calls only for `flight-radar-api`. Sablier, the Docker API proxy and the Node.js port are reachable only through Docker's internal networks.
+
 ## Check
 
 From `fe`, install a test browser once with `npm exec playwright install chromium`, then run `npm run lint`, `npm run build`, and `npm test`. Lint checks ESLint (including React hooks, braces, and Playwright rules) and Prettier formatting. Build checks strict TypeScript and creates production assets. Tests build the backend automatically. `npm run format` applies formatting and preserves blank lines between code groups. Installed Chrome can be used by setting `PLAYWRIGHT_CHANNEL=chrome`; in PowerShell use `$env:PLAYWRIGHT_CHANNEL='chrome'`.

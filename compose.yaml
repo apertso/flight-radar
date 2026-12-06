@@ -1,0 +1,50 @@
+name: flight-radar-on-demand
+
+services:
+  frontend:
+    container_name: flight-radar-web
+    build:
+      context: .
+      target: frontend-server
+    restart: unless-stopped
+    networks:
+      proxy-net:
+        aliases:
+          - ${FLIGHT_RADAR_PROXY_NAME:-flight-radar}
+      backend: {}
+      wake: {}
+
+  backend:
+    container_name: flight-radar-api
+    build:
+      context: .
+      target: backend
+    init: true
+    mem_limit: 256m
+    restart: "no"
+    environment:
+      BIND_HOST: 0.0.0.0
+      PORT: "4000"
+      SABLIER_KEEPALIVE_URL: http://sablier:10000/api/strategies/poke?group=flight-radar&session_duration=2m
+    labels:
+      sablier.enable: "true"
+      sablier.group: flight-radar
+    healthcheck:
+      test: ["CMD", "node", "-e", "const s = require('node:net').connect(4000, '127.0.0.1'); s.on('connect', () => s.end());"]
+      interval: 30s
+      start_period: 5s
+      start_interval: 1s
+      timeout: 2s
+      retries: 3
+    networks:
+      - backend
+      - wake
+
+networks:
+  proxy-net:
+    external: true
+  backend:
+    internal: true
+  wake:
+    name: sablier-wake
+    external: true

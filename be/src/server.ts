@@ -13,7 +13,7 @@ export function createServer(
 ): WebSocketServer {
   const wss = new WebSocketServer({
     port,
-    host: "127.0.0.1",
+    host: process.env.BIND_HOST ?? "127.0.0.1",
     maxPayload: 16 * 1024,
   });
 

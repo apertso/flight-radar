@@ -1,3 +1,4 @@
+import { WebSocket } from "ws";
 import { Simulation } from "./simulation";
 import { createServer } from "./server";
 
@@ -33,6 +34,28 @@ function main() {
 
   // Create and start WebSocket server
   const wss = createServer(PORT, simulation, BASIC_UPDATE_INTERVAL_MS, DETAILED_UPDATE_INTERVAL_MS);
+
+  const keepAliveUrl = process.env.SABLIER_KEEPALIVE_URL;
+  if (keepAliveUrl) {
+    // The proxy sees the upgrade request once, so renew while a socket is open.
+    const keepAlive = setInterval(async () => {
+      if (![...wss.clients].some((client) => client.readyState === WebSocket.OPEN)) {
+        return;
+      }
+
+      try {
+        const response = await fetch(keepAliveUrl, { signal: AbortSignal.timeout(5000) });
+        await response.body?.cancel();
+        if (!response.ok) {
+          console.error("Sablier session renewal failed:", response.status);
+        }
+      } catch (error) {
+        console.error("Sablier session renewal failed:", error);
+      }
+    }, 20_000);
+    keepAlive.unref();
+    wss.once("close", () => clearInterval(keepAlive));
+  }
 
   wss.on("listening", () => {
     console.log(`🌐 WebSocket server listening on ws://localhost:${PORT}`);
