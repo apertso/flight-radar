@@ -27,12 +27,6 @@ if [[ "$passed" != True ]]; then
 fi
 
 export FLIGHT_RADAR_RELEASE="$target"
-if [[ "${1:-}" == --prebuild ]]; then
-  [[ "$target" == "$previous" ]] || { echo "Check out $target before prebuilding." >&2; exit 1; }
-  docker compose build
-  exit 0
-fi
-
 restart_attempted=false
 restore() {
   local result=$?
@@ -54,6 +48,7 @@ docker compose up -d --no-build --wait --wait-timeout 60
 curl -fsS --noproxy '*' --resolve flight-radar.apertso.com:443:127.0.0.1 \
   --retry 4 --retry-all-errors --retry-delay 2 --max-time 10 \
   -o /dev/null https://flight-radar.apertso.com/
+node deploy/smoke.mjs
 printf '%s\n' "$target" > "$stamp.tmp"
 mv -f -- "$stamp.tmp" "$stamp"
 trap - EXIT

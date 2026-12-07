@@ -187,7 +187,9 @@ GitHub Actions runs lint, Playwright, and both Docker builds. The VPS checks
 push run succeeds. The deployment uses `/root/projects/flight-radar`, the
 existing `proxy-net` and `sablier-wake` networks, and the
 `flight-radar-deploy.timer` and `flight-radar-deploy.service` units in `deploy/`.
-The frontend stays online and Sablier starts and stops the backend as needed.
+Between deploys, the frontend stays online while Sablier starts and stops the
+backend as needed. The VPS uses Node.js 22+ to verify production aircraft data
+over WebSocket before marking a release deployed.
 
 To install the units on the VPS, copy both files to `/etc/systemd/system/`, run
 `systemctl daemon-reload`, and enable and start `flight-radar-deploy.timer`.
