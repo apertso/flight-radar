@@ -1,0 +1,11 @@
+[Unit]
+Description=Deploy a CI-verified Flight Radar release
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/root/projects/flight-radar
+ExecStart=/root/projects/flight-radar/deploy/redeploy.sh
+TimeoutStartSec=20min

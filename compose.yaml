@@ -1,8 +1,9 @@
-name: flight-radar-on-demand
+name: flight-radar
 
 services:
   frontend:
     container_name: flight-radar-web
+    image: flight-radar-frontend:${FLIGHT_RADAR_RELEASE:-local}
     build:
       context: .
       target: frontend-server
@@ -16,6 +17,7 @@ services:
 
   backend:
     container_name: flight-radar-api
+    image: flight-radar-backend:${FLIGHT_RADAR_RELEASE:-local}
     build:
       context: .
       target: backend

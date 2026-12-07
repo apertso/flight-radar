@@ -1,0 +1,35 @@
+name: Flight Radar CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            be/package-lock.json
+            fe/package-lock.json
+      - run: |
+          npm ci --prefix be
+          npm ci --prefix fe
+      - run: npm run lint
+        working-directory: fe
+      - run: npx playwright install --with-deps chromium
+        working-directory: fe
+      - run: npm test
+        working-directory: fe
+      - run: docker compose build
